@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GalaxyGod Giveaway</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin:0;
+      background:#0f172a;
+      color:#fff;
+      overflow:hidden;
+    }
+
+    /* Animated gradient background */
+    body::before {
+      content:"";
+      position:fixed;
+      inset:0;
+      background:linear-gradient(135deg,#0f172a,#1e3a8a,#7c3aed,#06b6d4);
+      background-size:400% 400%;
+      animation:gradientMove 15s ease infinite;
+      z-index:-2;
+      pointer-events:none;
+    }
+    @keyframes gradientMove {
+      0%{background-position:0% 50%}
+      50%{background-position:100% 50%}
+      100%{background-position:0% 50%}
+    }
+
+    /* Floating particles overlay */
+    body::after {
+      content:"";
+      position:fixed;
+      inset:0;
+      background-image:radial-gradient(rgba(255,255,255,.15) 2px, transparent 2px);
+      background-size:40px 40px;
+      animation:floatParticles 20s linear infinite;
+      z-index:-1;
+      pointer-events:none;
+    }
+    @keyframes floatParticles {
+      from{transform:translateY(0)}
+      to{transform:translateY(-40px)}
+    }
+
+    .page { display:none; padding:20px; text-align:center; }
+    .page.active { display:block; }
+    .card {
+      background:#fff; color:#000; border-radius:20px; padding:20px;
+      max-width:400px; margin:40px auto; position:relative; overflow:hidden;
+    }
+    /* Spinning rainbow border around cards */
+    .card::before {
+      content:""; position:absolute; inset:-3px; border-radius:22px; padding:3px;
+      background:conic-gradient(from 0deg,#ff3b3b,#ffb02e,#22c55e,#06b6d4,#6366f1,#a855f7,#ff3b3b);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude;
+      animation:spin 6s linear infinite;
+      pointer-events:none;
+    }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    h2 { margin-top:0; }
+    .btn {
+      display:inline-block; padding:12px 20px; margin-top:12px; border:none; border-radius:8px;
+      background:#7c3aed; color:#fff; font-weight:bold; cursor:pointer;
+    }
+    .btn:disabled { background:#aaa; cursor:not-allowed; }
+    input { width:100%; padding:10px; border-radius:8px; border:1px solid #ccc; }
+    .tasks { text-align:left; margin-top:12px; }
+    .tasks label { display:block; margin:8px 0; }
+    img { max-width:100%; border-radius:12px; margin-bottom:12px; }
+    .avatar { max-width:120px; border-radius:50%; margin-top:10px; }
+    #status { margin-top:10px; font-size:14px; }
+    .ok { color:green; } .err { color:red; }
+  </style>
+</head>
+<body>
+
+<div id="page1" class="page active">
+  <div class="card">
+    <img src="https://i.postimg.cc/153BWq20/IMG-20251106-WA0042.jpg" alt="GalaxyGod Banner">
+    <h2>🎁 GalaxyGod has gifted you a $100 Gift Card!</h2>
+    <button class="btn" onclick="nextPage(2)">Accept</button>
+  </div>
+</div>
+
+<div id="page2" class="page">
+  <div class="card">
+    <h2>Enter your Roblox Username</h2>
+    <input id="username" placeholder="Roblox username">
+    <button class="btn" onclick="verifyUser()">Verify</button>
+    <p id="status"></p>
+    <div id="profile"></div>
+    <button id="toTasks" class="btn" onclick="nextPage(3)" disabled>Next</button>
+  </div>
+</div>
+
+<div id="page3" class="page">
+  <div class="card">
+    <h2>Complete Tasks</h2>
+    <div class="tasks">
+      <label><input type="checkbox" id="t1"> Subscribe + Notifications 🔔</label>
+      <label><input type="checkbox" id="t2"> Like the stream 👍</label>
+      <label><input type="checkbox" id="t3"> Comment your username + #GalaxyGodGiveaway</label>
+    </div>
+    <button id="enterBtn" class="btn" onclick="nextPage(4)" disabled>Enter Giveaway</button>
+  </div>
+</div>
+
+<div id="page4" class="page">
+  <div class="card">
+    <h2>✅ Entry Submitted!</h2>
+    <p>Winners will be announced live when milestones are hit. Good luck!</p>
+    <button class="btn" onclick="nextPage(1)">Back to Start</button>
+  </div>
+</div>
+
+<script>
+function nextPage(n){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page'+n).classList.add('active');
+}
+
+// Verify Roblox username via API
+async function verifyUser(){
+  const name = document.getElementById('username').value.trim();
+  const status = document.getElementById('status');
+  const profile = document.getElementById('profile');
+  const nextBtn = document.getElementById('toTasks');
+
+  if(!name){
+    status.textContent = "❌ Please enter a username.";
+    status.className = "err";
+    nextBtn.disabled = true;
+    return;
+  }
+
+  status.textContent = "⏳ Checking Roblox profile...";
+  status.className = "";
+  profile.innerHTML = "";
+  nextBtn.disabled = true;
+
+  try {
+    const res = await fetch("https://users.roblox.com/v1/usernames/users", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ usernames:[name], excludeBannedUsers:true })
+    });
+    const data = await res.json();
+
+    if(!data.data || data.data.length===0){
+      status.textContent = "❌ Username not found. Double-check spelling and capitalization.";
+      status.className = "err";
+      profile.innerHTML = `<a href="https://www.roblox.com/search/users?keyword=${encodeURIComponent(name)}" target="_blank">Search on Roblox</a>`;
+      return;
+    }
+
+    const user = data.data[0];
+    status.textContent = `✅ Found: ${user.requestedUsername} (ID: ${user.id})`;
+    status.className = "ok";
+
+    const thumbRes = await fetch(`https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${user.id}&size=150x150&format=Png&isCircular=true`);
+    const thumbData = await thumbRes.json();
+    if(thumbData.data && thumbData.data[0] && thumbData.data[0].imageUrl){
+      profile.innerHTML = `<img src="${thumbData.data[0].imageUrl}" alt="Avatar" class="avatar"><br>
+                           <a href="https://www.roblox.com/users/${user.id}/profile" target="_blank">View Profile</a>`;
+    }
+
+    nextBtn.disabled = false;
+  } catch(e){
+    status.textContent = "❌ Error verifying username. Please try again.";
+    status.className = "err";
+  }
+}
+
+// Enable Enter button when all tasks checked
+['t1','t2','t3'].forEach(id=>{
+  document.getElementById(id).addEventListener('change', ()=>{
+    const allChecked = ['t1','t2','t3'].every(i=>document.getElementById(i).checked);
+    document.getElementById('enterBtn').disabled = !allChecked;
+  });
+});
+</script>
+
+</body>
+</html>
